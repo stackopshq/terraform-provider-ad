@@ -31,8 +31,8 @@ func (e *ExecuteCommandError) Is(err error) bool {
 	return ok
 }
 
-func (b *ExecuteCommandError) Unwrap() error {
-	return b.Inner
+func (e *ExecuteCommandError) Unwrap() error {
+	return e.Inner
 }
 
 func first(node tree.Node, xpath string) (string, error) {
@@ -66,45 +66,62 @@ func xPath(node tree.Node, xpath string) (tree.NodeSet, error) {
 	return nodes, nil
 }
 
-// ParseOpenShellResponse ParseOpenShellResponse
-func ParseOpenShellResponse(response string) (string, error) {
-	doc, err := xmltree.ParseXML(strings.NewReader(response))
-	if err != nil {
-		return "", err
-	}
-	return first(doc, "//w:Selector[@Name='ShellId']")
+func newExecuteCommandError(response string, format string, args ...interface{}) *ExecuteCommandError {
+	return &ExecuteCommandError{fmt.Errorf(format, args...), response}
 }
 
-// ParseExecuteCommandResponse ParseExecuteCommandResponse
-func ParseExecuteCommandResponse(response string) (commandId string, err error) {
-	defer func() {
-		if err != nil {
-			err = &ExecuteCommandError{Inner: err, Body: response}
-		}
-	}()
-
+func parseResponse(response, expectedAction, idXPath string) (string, error) {
 	doc, err := xmltree.ParseXML(strings.NewReader(response))
 	if err != nil {
-		return "", fmt.Errorf("parsing xml response: %w", err)
+		return "", newExecuteCommandError(response, "parsing xml response: %w", err)
 	}
 
 	action, err := first(doc, "//a:Action")
 	if err != nil {
-		return "", fmt.Errorf("getting response action: %w", err)
+		return "", newExecuteCommandError(response, "getting response action: %w", err)
 	}
 
-	switch action {
-	case "http://schemas.microsoft.com/wbem/wsman/1/windows/shell/CommandResponse":
-		commandId, err = first(doc, "//rsp:CommandId")
+	if action == "http://schemas.dmtf.org/wbem/wsman/1/wsman/fault" {
+		return "", newExecuteCommandError(response, "received error response")
+	}
+	if action == expectedAction {
+		id, err := first(doc, idXPath)
 		if err != nil {
-			return "", fmt.Errorf("finding command id: %w", err)
+			return "", newExecuteCommandError(response, "finding %v: %w", idXPath, err)
 		}
-
-		return commandId, nil
-
-	default:
-		return "", fmt.Errorf("unsupported action: %v", action)
+		return id, nil
 	}
+	return "", newExecuteCommandError(response, "unsupported action: %v", action)
+}
+
+func ParseOpenShellResponse(response string) (string, error) {
+	return parseResponse(
+		response,
+		"http://schemas.xmlsoap.org/ws/2004/09/transfer/CreateResponse",
+		"//rsp:ShellId | //w:Selector[@Name='ShellId']",
+	)
+}
+
+func ParseExecuteCommandResponse(response string) (string, error) {
+	return parseResponse(
+		response,
+		"http://schemas.microsoft.com/wbem/wsman/1/windows/shell/CommandResponse",
+		"//rsp:CommandId",
+	)
+}
+
+func writeResponseStreams(nodes tree.NodeSet, stream io.Writer) error {
+	for _, node := range nodes {
+		content, _ := base64.StdEncoding.DecodeString(node.ResValue())
+		n, err := stream.Write(content)
+		if err != nil {
+			return err
+		}
+		if n < len(content) {
+			return io.ErrShortWrite
+		}
+	}
+	return nil
 }
 
 // ParseSlurpOutputErrResponse ParseSlurpOutputErrResponse
@@ -114,17 +131,22 @@ func ParseSlurpOutputErrResponse(response string, stdout, stderr io.Writer) (boo
 		exitCode int
 	)
 
+	if response == "" {
+		return false, 0, nil
+	}
+
 	doc, err := xmltree.ParseXML(strings.NewReader(response))
+	if err != nil {
+		return false, 0, err
+	}
 
 	stdouts, _ := xPath(doc, "//rsp:Stream[@Name='stdout']")
-	for _, node := range stdouts {
-		content, _ := base64.StdEncoding.DecodeString(node.ResValue())
-		stdout.Write(content)
+	if err := writeResponseStreams(stdouts, stdout); err != nil {
+		return false, 0, err
 	}
 	stderrs, _ := xPath(doc, "//rsp:Stream[@Name='stderr']")
-	for _, node := range stderrs {
-		content, _ := base64.StdEncoding.DecodeString(node.ResValue())
-		stderr.Write(content)
+	if err := writeResponseStreams(stderrs, stderr); err != nil {
+		return false, 0, err
 	}
 
 	ended, _ := any(doc, "//*[@State='http://schemas.microsoft.com/wbem/wsman/1/windows/shell/CommandState/Done']")
@@ -149,12 +171,18 @@ func ParseSlurpOutputResponse(response string, stream io.Writer, streamType stri
 		exitCode int
 	)
 
+	if response == "" {
+		return false, 0, nil
+	}
+
 	doc, err := xmltree.ParseXML(strings.NewReader(response))
+	if err != nil {
+		return false, 0, err
+	}
 
 	nodes, _ := xPath(doc, fmt.Sprintf("//rsp:Stream[@Name='%s']", streamType))
-	for _, node := range nodes {
-		content, _ := base64.StdEncoding.DecodeString(node.ResValue())
-		_, _ = stream.Write(content)
+	if err := writeResponseStreams(nodes, stream); err != nil {
+		return false, 0, err
 	}
 
 	ended, _ := any(doc, "//*[@State='http://schemas.microsoft.com/wbem/wsman/1/windows/shell/CommandState/Done']")

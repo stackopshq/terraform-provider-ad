@@ -1,6 +1,7 @@
-# github.com/Azure/go-ntlmssp v0.0.0-20221128193559-754e69321358
-## explicit
+# github.com/Azure/go-ntlmssp v0.1.2-0.20261111092545-5846b35b583b
+## explicit; go 1.24
 github.com/Azure/go-ntlmssp
+github.com/Azure/go-ntlmssp/internal/md4
 # github.com/ChrisTrenkamp/goxpath v0.0.0-20210404020558-97928f7e12b6
 ## explicit
 github.com/ChrisTrenkamp/goxpath
@@ -55,13 +56,6 @@ github.com/apparentlymart/go-textseg/v15/textseg
 github.com/apparentlymart/go-textseg/v17/textseg
 github.com/apparentlymart/go-textseg/v17/textseg/internal/charprops
 github.com/apparentlymart/go-textseg/v17/textseg/internal/machine
-# github.com/bodgit/ntlmssp v0.0.0-20240506230425-31973bb52d9b
-## explicit; go 1.18
-github.com/bodgit/ntlmssp
-github.com/bodgit/ntlmssp/http
-# github.com/bodgit/windows v1.0.1
-## explicit; go 1.13
-github.com/bodgit/windows
 # github.com/cloudflare/circl v1.6.3
 ## explicit; go 1.22.0
 github.com/cloudflare/circl/dh/x25519
@@ -101,9 +95,6 @@ github.com/dylanmei/iso8601
 # github.com/fatih/color v1.18.0
 ## explicit; go 1.17
 github.com/fatih/color
-# github.com/go-logr/logr v1.4.3
-## explicit; go 1.18
-github.com/go-logr/logr
 # github.com/gofrs/uuid v4.4.0+incompatible
 ## explicit
 github.com/gofrs/uuid
@@ -301,8 +292,8 @@ github.com/jcmturner/rpc/v2/ndr
 # github.com/masterzen/simplexml v0.0.0-20190410153822-31eea3082786
 ## explicit
 github.com/masterzen/simplexml/dom
-# github.com/masterzen/winrm v0.0.0-20240702205601-3fad6e106085
-## explicit; go 1.21
+# github.com/masterzen/winrm v0.0.0-20261203182748-da935e8e1142
+## explicit; go 1.24.0
 github.com/masterzen/winrm
 github.com/masterzen/winrm/soap
 # github.com/mattn/go-colorable v0.1.14
@@ -335,9 +326,6 @@ github.com/oklog/run
 # github.com/packer-community/winrmcp v0.0.0-20221126162354-6e900dd2c68f
 ## explicit
 github.com/packer-community/winrmcp/winrmcp
-# github.com/tidwall/transform v0.0.0-20201103190739-32f242e2dbde
-## explicit
-github.com/tidwall/transform
 # github.com/vmihailenco/msgpack v4.0.4+incompatible
 ## explicit
 github.com/vmihailenco/msgpack
