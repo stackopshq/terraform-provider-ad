@@ -2,7 +2,7 @@ module github.com/hashicorp/terraform-provider-ad
 
 go 1.26.0
 
-toolchain go1.27.4
+toolchain go1.27.5
 
 require (
 	github.com/hashicorp/go-uuid v1.0.4
